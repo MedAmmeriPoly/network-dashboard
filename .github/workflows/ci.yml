@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend-tests:
+    name: Tests backend (pytest)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Récupération du code
+        uses: actions/checkout@v4
+
+      - name: Installation de Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Installation des dépendances
+        run: pip install -r requirements-dev.txt
+
+      - name: Exécution des tests
+        run: pytest -v
+
+  frontend-build:
+    name: Build frontend (React/Vite)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Récupération du code
+        uses: actions/checkout@v4
+
+      - name: Installation de Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Installation des dépendances
+        run: npm install
+
+      - name: Build de production
+        run: npm run build
+
+  docker-build:
+    name: Build des images Docker
+    runs-on: ubuntu-latest
+    needs: [backend-tests, frontend-build]
+    steps:
+      - name: Récupération du code
+        uses: actions/checkout@v4
+
+      - name: Build de l'image backend
+        run: docker build -t network-dashboard-backend ./backend
+
+      - name: Build de l'image frontend
+        run: docker build -t network-dashboard-frontend ./frontend
